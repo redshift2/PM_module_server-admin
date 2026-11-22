@@ -8,6 +8,7 @@ import java.security.MessageDigest
 @Transactional
 class WorkerDispatchService {
     def grailsApplication
+    ServerEventReturnFilterService serverEventReturnFilterService
     static long maxResultSize() {
         String value = System.getenv('SERVER_ADMIN_MAX_RESULT_SIZE') ?: '4294967296'
         try { return Long.parseLong(value) }
@@ -154,10 +155,16 @@ class WorkerDispatchService {
             job.resultMessage = 'Result ZIP received'
             job.save(failOnError:true,flush:true)
             String route = JobResultRoute.validate(job.routeData ?: JobResultRoute.legacyDefault(job.jobType))
+            def jobParams = new JsonSlurper().parseText(job.parametersJson ?: '{}')
+            boolean eventJob = jobParams instanceof Map && jobParams.eventId != null
+            Path routedZip = eventJob && route != 'JOB_RESULTS' ? serverEventReturnFilterService.filteredCopy(dir.resolve(name)) : dir.resolve(name)
+            try {
             if (route == '3D_VIEWER') {
                 try {
-                    grailsApplication.mainContext.getBean('plmCadConversionService')
-                        .importWorkerResult(job, dir.resolve(name))
+                    String message = grailsApplication.mainContext.getBean('plmCadConversionService')
+                        .importWorkerResult(job, routedZip)
+                    job.resultMessage = message
+                    job.save(failOnError:true, flush:true)
                 } catch (Exception ex) {
                     log.error(job.jobType + ' result import failed for job ' + job.id, ex)
                     job.status = 'FAILED'
@@ -170,10 +177,10 @@ class WorkerDispatchService {
                     // CAD_TO_META output is structured PLM data, not an attachment.
                     // The PLM importer validates the CAD revision and SHA-1.
                     grailsApplication.mainContext.getBean('plmCadMetadataImportService')
-                        .importResult(job, dir.resolve(name))
+                        .importResult(job, routedZip)
                     // Attach only assembly.json from metadata jobs; never logs or metadata intermediates.
                     grailsApplication.mainContext.getBean('plmGeneratedAttachmentImportService')
-                        .importJobResult(job, dir.resolve(name))
+                        .importJobResult(job, routedZip)
                     job.resultMessage = 'CAD metadata imported into PLM'
                     job.save(failOnError:true, flush:true)
                 } catch (Exception ex) {
@@ -186,7 +193,7 @@ class WorkerDispatchService {
             else if (route == 'DRAWINGS') {
                 try {
                     String message = grailsApplication.mainContext.getBean('plmGeneratedDrawingImportService')
-                        .importJobResult(job, dir.resolve(name))
+                        .importJobResult(job, routedZip)
                     job.resultMessage = message
                     job.save(failOnError:true, flush:true)
                 } catch (Exception ex) {
@@ -199,7 +206,7 @@ class WorkerDispatchService {
             else if (route == 'ATTACHMENTS') {
                 try {
                     grailsApplication.mainContext.getBean('plmGeneratedAttachmentImportService')
-                        .importJobResult(job, dir.resolve(name))
+                        .importJobResult(job, routedZip)
                 } catch (Exception ex) {
                     log.error('Generated attachment import failed for job ' + job.id, ex)
                     job.status = 'FAILED'
@@ -213,6 +220,7 @@ class WorkerDispatchService {
                 job.resultMessage = ('Result ZIP stored; ' + route + ' importer not configured').take(2000)
                 job.save(failOnError:true, flush:true)
             }
+            } finally { if (routedZip != dir.resolve(name)) Files.deleteIfExists(routedZip) }
         } finally { Files.deleteIfExists(tmp) }
     }
 }

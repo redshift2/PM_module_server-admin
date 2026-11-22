@@ -123,6 +123,36 @@ window.pmStatusRefresh();setInterval(window.pmStatusRefresh,5000);
 </tbody></table></div></section></g:elseif>
 <g:elseif test="${tab=='events'}"><section class="sa-card"><h2>Event Manager</h2><div class="sa-body">
 <p class="sa-muted">Audit events reported by PLM, Materials, and future DCN modules. Modules must call ServerEventService.record(...) after successful changes.</p>
+<h3>Returned worker file filter</h3>
+<p class="sa-muted">Extensions excluded from Event Manager result routing. The original worker result ZIP is preserved.</p>
+<form method="post" action="${request.contextPath}/serverAdmin/saveEventReturnFilter" id="eventReturnFilterForm" onsubmit="return eventFilterSubmit()">
+<input type="hidden" name="extensions" id="eventFilterExtensions" value="${returnFileFilter?.encodeAsHTML()}" />
+<div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
+<select id="eventFilterList" size="6" multiple="multiple" aria-label="Excluded file extensions" style="min-width:240px;min-height:130px"></select>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:6px"><input id="eventFilterNew" type="text" placeholder="Extension (e.g. tmp)" maxlength="30" style="width:165px" onkeydown="if(event.key==='Enter'){event.preventDefault();eventFilterAdd();}" /><button type="button" class="sa-btn" onclick="eventFilterAdd()">Add</button></div>
+<button type="button" class="sa-btn" onclick="eventFilterDelete()">Delete selected</button>
+<button type="submit" class="sa-btn sa-primary">Save Filter</button>
+</div></div>
+</form>
+<script>
+(function(){
+  var hidden=document.getElementById('eventFilterExtensions');
+  var list=document.getElementById('eventFilterList');
+  var input=document.getElementById('eventFilterNew');
+  function values(){return Array.prototype.map.call(list.options,function(o){return o.value;});}
+  function add(value){
+    value=(value||'').trim().toLowerCase().replace(/^\.+/,'');
+    if(!/^[a-z0-9][a-z0-9_+-]*$/.test(value)){alert('Enter a valid file extension without a dot.');return false;}
+    if(values().indexOf(value)>=0){return false;}
+    list.add(new Option('.'+value,value));return true;
+  }
+  (hidden.value||'log,pyc').split(',').forEach(function(value){if(value.trim())add(value);});
+  window.eventFilterAdd=function(){if(add(input.value)){input.value='';input.focus();}};
+  window.eventFilterDelete=function(){for(var i=list.options.length-1;i>=0;i--){if(list.options[i].selected)list.remove(i);}};
+  window.eventFilterSubmit=function(){hidden.value=values().join(',');return true;};
+})();
+</script>
 <h3>Create event action rule</h3>
 <form method="post" action="${request.contextPath}/serverAdmin/createEventRule">
 <input name="name" placeholder="Rule name" maxlength="120" required />

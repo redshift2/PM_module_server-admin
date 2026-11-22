@@ -28,6 +28,7 @@ class ServerAdminController {
     WorkerScriptService workerScriptService
     WorkerScriptCatalogService workerScriptCatalogService
     OidcProviderService oidcProviderService
+    ServerEventReturnFilterService serverEventReturnFilterService
     WorkerDispatchService workerDispatchService
     ServerEventJobDispatchService serverEventJobDispatchService
 
@@ -153,7 +154,17 @@ class ServerAdminController {
 
     @Secured(['ROLE_ADMIN'])
     def events() {
-        render(view: 'index', model: [tab: 'events', isAdmin: true, events: serverEventService.recent(), rules: ServerEventRule.list(sort:'id', order:'desc'), activeJobTypes: WorkerScript.findAllByEnabled(true).collect { it.jobType }.unique().sort(), routeOptions: JobResultRoute.OPTIONS, actions: serverEventActionService.recent()])
+        render(view: 'index', model: [tab: 'events', isAdmin: true, events: serverEventService.recent(), rules: ServerEventRule.list(sort:'id', order:'desc'), activeJobTypes: WorkerScript.findAllByEnabled(true).collect { it.jobType }.unique().sort(), routeOptions: JobResultRoute.OPTIONS, returnFileFilter: serverEventReturnFilterService.current(), actions: serverEventActionService.recent()])
+    }
+
+    @Secured(['ROLE_ADMIN'])
+    def saveEventReturnFilter() {
+        if (request.method != 'POST') { response.sendError(405); return }
+        try {
+            serverEventReturnFilterService.save(params.extensions as String)
+            flash.message = 'Event Manager returned-file filter saved.'
+        } catch (Exception ex) { flash.error = ex.message }
+        response.sendRedirect(request.contextPath + '/serverAdmin/events')
     }
 
     @Secured(['ROLE_ADMIN'])

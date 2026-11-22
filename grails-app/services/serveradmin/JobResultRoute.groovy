@@ -3,7 +3,7 @@ package serveradmin
 /** Destination is independent of the worker script/job type. */
 class JobResultRoute {
     static final Map<String, String> OPTIONS = [
-        '3D_VIEWER':'3D Viewer', 'METADATA':'Metadata',
+        '3D_VIEWER':'CAD History', 'METADATA':'Metadata',
         'ATTACHMENTS':'Attachments', 'DRAWINGS':'Drawings', 'THUMBNAILS':'Thumbnails',
         'BOM':'BOM', 'QUALITY':'Quality / Inspection',
         'JOB_RESULTS':'Job Results Only'
