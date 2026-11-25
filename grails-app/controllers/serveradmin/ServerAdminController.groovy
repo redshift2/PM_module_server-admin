@@ -567,8 +567,9 @@ class ServerAdminController {
         try {
             Long scriptId = params.long('scriptId')
             if (scriptId == null) throw new IllegalArgumentException('Select a GLB script')
+            boolean forceRecreate = params.boolean('forceRecreate') == true
             Map summary = missingGlbMaintenanceService.enqueue(scriptId,
-                springSecurityService.currentUser?.username as String, params.boolean('forceRecreate'))
+                springSecurityService.currentUser?.username as String, forceRecreate)
             flash.message = "GLB maintenance: scanned ${summary.scanned}, existing ${summary.existing}, queued ${summary.queued}, skipped ${summary.skipped}, errors ${summary.errors}."
         } catch (Exception ex) {
             log.error('Missing GLB maintenance failed', ex)
