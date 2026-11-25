@@ -1,0 +1,85 @@
+{
+  "id": "serverAdmin",
+  "label": "Server Administration",
+  "controller": "serverAdmin",
+  "action": "index",
+  "icon": "serveradmin/server-admin.svg",
+  "order": 40,
+  "roles": [
+    "ROLE_PLM_USER",
+    "ROLE_ADMIN"
+  ],
+  "menuItems": [
+    {
+      "label": "Server Info",
+      "action": "serverInfo",
+      "order": 10
+    },
+    {
+      "label": "Job Queue",
+      "action": "jobQueue",
+      "order": 20
+    },
+    {
+      "label": "Terms",
+      "action": "attachmentTerms",
+      "order": 30
+    },
+    {
+      "label": "Server Status",
+      "action": "serverStatus",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 40
+    },
+    {
+      "label": "Authorization",
+      "action": "authorization",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 50
+    },
+    {
+      "label": "Server Maintenance",
+      "action": "maintenance",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 60
+    },
+    {
+      "label": "Event Manager",
+      "action": "events",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 70
+    },
+    {
+      "label": "Email Server",
+      "action": "emailServer",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 80
+    },
+    {
+      "label": "Workers",
+      "action": "workers",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 90
+    },
+    {
+      "label": "Templates",
+      "action": "templates",
+      "roles": [
+        "ROLE_ADMIN"
+      ],
+      "order": 100
+    }
+  ]
+}
