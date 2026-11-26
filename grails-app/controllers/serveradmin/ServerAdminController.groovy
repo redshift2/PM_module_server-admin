@@ -320,7 +320,18 @@ class ServerAdminController {
         response.sendRedirect(request.contextPath + '/serverAdmin/templates')
     }
 
-    @Secured(['ROLE_ADMIN'])
+    @Secured(['ROLE_PLM_USER', 'ROLE_ADMIN'])
+    def templateList() {
+        if (request.method != 'GET') { response.sendError(405); return }
+        response.setHeader('Cache-Control', 'no-store')
+        def items = serverTemplateService.listTemplates().collect { item ->
+            [id: item.id, name: item.name, category: item.category,
+             description: item.description, size: item.size]
+        }
+        render(contentType: 'application/json', text: groovy.json.JsonOutput.toJson([templates: items]))
+    }
+
+    @Secured(['ROLE_PLM_USER', 'ROLE_ADMIN'])
     def downloadTemplate() {
         try {
             def item = serverTemplateService.getTemplate(params.id as String)
