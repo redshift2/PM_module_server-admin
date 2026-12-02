@@ -7,7 +7,7 @@ class WorkerScript {
     String sha256
     String storageFile
     String configurationSchemaJson = '{"fields":[]}'
-    Boolean enabled = false
+    Boolean enabled = true
     String uploadedBy
     Date dateCreated
     Date lastUpdated

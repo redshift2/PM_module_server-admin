@@ -17,13 +17,41 @@ class ServerJobPackageService {
         return limit
     }
     String store(MultipartFile upload, Long jobId, Map jobConfiguration = null) {
-        if (upload == null || upload.empty) throw new IllegalArgumentException('Select a ZIP package')
-        if (upload.size > maxSize) throw new IllegalArgumentException('ZIP exceeds server upload limit')
+        if (upload == null || upload.empty) throw new IllegalArgumentException('Select an input file')
+        if (upload.size > maxSize) throw new IllegalArgumentException('File exceeds server upload limit')
         String base = System.getenv('SERVER_ADMIN_JOB_STORAGE')
         if (!base?.trim()) throw new IllegalStateException('SERVER_ADMIN_JOB_STORAGE must be configured')
         Path directory = Paths.get(base).toAbsolutePath().normalize()
         Files.createDirectories(directory)
         Path target = directory.resolve('job-' + jobId + '.zip')
+        // Remote Work accepts a single arbitrary file; other callers retain ZIP-only behavior.
+        String original = (upload.originalFilename ?: 'input').replace('\\', '/')
+        String basename = original.substring(original.lastIndexOf('/') + 1)
+        if (jobConfiguration?.remoteWork == true && !basename.toLowerCase(Locale.ROOT).endsWith('.zip')) {
+            if (!basename || basename in ['.', '..'] || basename.contains(':') || basename.indexOf(0) >= 0)
+                throw new IllegalArgumentException('Unsafe input filename')
+            // The root manifest is reserved for worker options.
+            String entryName = basename.equalsIgnoreCase('manifest.json') ? 'input/' + basename : basename
+            Path temporary = Files.createTempFile(directory, 'upload-', '.tmp')
+            try {
+                new ZipOutputStream(Files.newOutputStream(temporary)).withCloseable { out ->
+                    out.putNextEntry(new ZipEntry(entryName))
+                    upload.inputStream.withCloseable { input ->
+                        byte[] buffer = new byte[65536]
+                        int n
+                        while ((n = input.read(buffer)) != -1) out.write(buffer, 0, n)
+                    }
+                    out.closeEntry()
+                    byte[] manifest = JsonOutput.toJson(jobConfiguration).getBytes('UTF-8')
+                    if (manifest.length > 1048576) throw new IllegalArgumentException('Job manifest exceeds 1 MB')
+                    out.putNextEntry(new ZipEntry('manifest.json'))
+                    out.write(manifest)
+                    out.closeEntry()
+                }
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
+                return target.fileName.toString()
+            } finally { Files.deleteIfExists(temporary) }
+        }
         // Validate archive format and entry names without unpacking.
         int entries = 0
         ZipInputStream zis = new ZipInputStream(upload.inputStream)

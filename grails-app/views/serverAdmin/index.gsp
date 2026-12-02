@@ -219,7 +219,7 @@ window.pmStatusRefresh();setInterval(window.pmStatusRefresh,5000);
 <td><g:if test="${!scripts.any { it.name == entry.name && it.scriptVersion == entry.version && it.jobType == entry.jobType }}"><form method="post" action="${request.contextPath}/serverAdmin/installWorkerCatalogScript"><input type="hidden" name="index" value="${idx}"/><button type="submit" class="sa-btn">Install (Disabled)</button></form></g:if></td>
 </tr></g:each>
 </tbody></table></div></section>
-<section class="sa-card"><h2>Job-specific Python Scripts</h2><div class="sa-body"><p class="sa-muted">Upload an approved script version for a job type. Uploads are disabled by default. Enabled scripts are delivered with matching jobs.</p>
+<section class="sa-card"><h2>Job-specific Python Scripts</h2><div class="sa-body"><p class="sa-muted">Upload an approved script version for a job type. Uploads are enabled by default. Enabled scripts are delivered with matching jobs.</p>
 <form method="post" action="/serverAdmin/uploadWorkerScript" enctype="multipart/form-data">
 <input name="name" placeholder="Script name" required maxlength="120"/><input name="version" placeholder="Version (e.g. 1.0)" required maxlength="50"/><select name="jobType" required aria-label="Job type">
 <option value="" selected="selected" disabled="disabled">Select job type</option>
@@ -229,7 +229,7 @@ window.pmStatusRefresh();setInterval(window.pmStatusRefresh,5000);
 <details class="sa-script-group" style="margin:12px 0;border:1px solid var(--pm-border,#556);border-radius:6px;padding:12px">
 <summary style="cursor:pointer;font-weight:600">${group.key?.encodeAsHTML()} <span class="sa-muted">(${group.value.size()} scripts) ▾</span></summary>
 <table class="sa-table"><thead><tr><th>Name</th><th>Version</th><th>SHA-256</th><th>Enabled</th><th>Action</th></tr></thead><tbody>
-<g:each in="${group.value}" var="script"><tr><td>${script.name?.encodeAsHTML()}</td><td>${script.scriptVersion?.encodeAsHTML()}</td><td>${script.sha256?.encodeAsHTML()}</td><td>${script.enabled}</td><td><form method="post" action="${request.contextPath}/serverAdmin/setWorkerScriptEnabled"><input type="hidden" name="id" value="${script.id}"/><input type="hidden" name="enabled" value="${script.enabled ? 'false':'true'}"/><button class="sa-btn">${script.enabled ? 'Disable':'Enable'}</button></form><form method="post" action="${request.contextPath}/serverAdmin/deleteWorkerScript" onsubmit="return confirm(this.forceDelete.checked ? 'FORCE DELETE this script and detach its historical job references? Active jobs cannot be overridden.' : 'Permanently delete this script?');"><input type="hidden" name="id" value="${script.id}"/><label class="sa-muted"><input type="checkbox" name="forceDelete" value="true"/> Force delete (override history restriction)</label><button class="sa-btn" type="submit">Delete Script</button></form></td></tr></g:each></tbody></table>
+<g:each in="${group.value}" var="script"><tr><td>${script.name?.encodeAsHTML()}</td><td>${script.scriptVersion?.encodeAsHTML()}</td><td>${script.sha256?.encodeAsHTML()}</td><td>${script.enabled}</td><td><form method="post" action="${request.contextPath}/serverAdmin/setWorkerScriptEnabled"><input type="hidden" name="id" value="${script.id}"/><input type="hidden" name="enabled" value="${script.enabled ? 'false':'true'}"/><button class="sa-btn">${script.enabled ? 'Disable':'Enable'}</button></form><form method="post" action="${request.contextPath}/serverAdmin/deleteWorkerScript" onsubmit="return confirm('Permanently delete this script? Related active and queued jobs will be cancelled and linked event rules disabled.');"><input type="hidden" name="id" value="${script.id}"/><button class="sa-btn" type="submit">Delete Script</button></form></td></tr></g:each></tbody></table>
 </details></g:each>
 </div></section></g:elseif>
 <g:elseif test="${tab=='templates'}">
@@ -242,7 +242,7 @@ window.pmStatusRefresh();setInterval(window.pmStatusRefresh,5000);
 <button type="submit" class="sa-btn sa-primary">Upload Template</button>
 </form>
 <table class="sa-table"><thead><tr><th>Filename</th><th>Type</th><th>Description</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr></thead><tbody>
-<g:each in="${templates}" var="item"><tr><td>${item.name?.encodeAsHTML()}</td><td>${item.category?.encodeAsHTML()}</td><td>${item.description?.encodeAsHTML()}</td><td>${item.size} bytes</td><td>${item.uploadedAt?.encodeAsHTML()}</td><td>
+<g:each in="${templates}" var="item"><tr><td>${item.name?.encodeAsHTML()}</td><td>${item.category?.encodeAsHTML()}</td><td>${item.description?.encodeAsHTML()}</td><td>${String.format(java.util.Locale.US, '%.2f MB', (item.size ?: 0) / 1048576.0d)}</td><td>${item.uploadedAt?.encodeAsHTML()}</td><td>
 <a class="sa-btn" href="${request.contextPath}/serverAdmin/downloadTemplate?id=${item.id?.encodeAsURL()}">Download</a>
 <form method="post" action="${request.contextPath}/serverAdmin/deleteTemplate" onsubmit="return confirm('Delete this template?');" style="display:inline"><input type="hidden" name="id" value="${item.id}"/><button type="submit" class="sa-btn">Delete</button></form>
 </td></tr></g:each>

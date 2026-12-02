@@ -25,7 +25,7 @@ class WorkerScriptService {
         Files.write(target, bytes, StandardOpenOption.CREATE_NEW)
         try {
             return new WorkerScript(name:name, scriptVersion:version, jobType:jobType,
-                sha256:hash, storageFile:stored, uploadedBy:username, enabled:false,
+                sha256:hash, storageFile:stored, uploadedBy:username, enabled:true,
                 configurationSchemaJson:JsonOutput.toJson(embeddedSchema ?: [fields:[]])).save(failOnError:true,flush:true)
         } catch(Exception e) { Files.deleteIfExists(target); throw e }
     }
@@ -35,29 +35,33 @@ class WorkerScriptService {
         script.enabled = enabled
         script.save(failOnError:true,flush:true)
     }
-    void deleteScript(Long id, boolean force = false) {
+    void deleteScript(Long id) {
         WorkerScript script = WorkerScript.get(id)
         if (!script) throw new IllegalArgumentException('Script not found')
-        if (ServerEventRule.countByScriptId(id) || ServerEventAction.countByScriptId(id))
-            throw new IllegalStateException('Script is referenced by event rules or event history. Remove those references before deleting.')
+        // Disable rules rather than silently switching them to another script.
+        ServerEventRule.findAllByScriptId(id).each { rule ->
+            rule.enabled = false
+            rule.scriptId = null
+            rule.save(failOnError:true)
+        }
+        // Event action script IDs are historical snapshots, not foreign keys.
         List<ServerJob> referenced = ServerJob.findAllByAssignedScriptId(id)
         referenced.addAll(ServerJob.list().findAll { job ->
             try { new groovy.json.JsonSlurper().parseText(job.parametersJson ?: '{}').scriptId?.toString() == id.toString() }
             catch (Exception ignored) { false }
         })
         referenced = referenced.unique { it.id }
-        if (referenced && !force)
-            throw new IllegalStateException('Script is referenced by job history. Select Force delete to override.')
-        if (force) {
-            if (referenced.any { it.status in ['ASSIGNED', 'RUNNING', 'UPLOADING_RESULTS'] })
-                throw new IllegalStateException('Cannot force-delete a script used by an active job.')
-            // Keep historical jobs but detach their script reference.
-            referenced.each { ServerJob job ->
-                job.assignedScriptId = null
-                job.save(failOnError:true)
+        referenced.each { ServerJob job ->
+            if (job.status in ['QUEUED', 'ASSIGNED', 'RUNNING', 'UPLOADING_RESULTS']) {
+                job.status = 'CANCELLED'
+                job.resultMessage = 'Cancelled because its worker script was deleted.'
+                job.completedAt = new Date()
+                job.leaseUntil = null
             }
-            ServerJob.withSession { it.flush() }
+            job.assignedScriptId = null
+            job.save(failOnError:true)
         }
+        ServerJob.withSession { it.flush() }
         // Delete DB record first; a missing file is harmless, but a failed DB delete
         // must not remove the script needed by the dispatcher.
         String storageFile = script.storageFile

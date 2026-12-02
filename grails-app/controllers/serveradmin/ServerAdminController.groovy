@@ -216,7 +216,7 @@ class ServerAdminController {
     def deleteWorkerScript() {
         if (request.method != 'POST') { response.sendError(405); return }
         try {
-            workerScriptService.deleteScript(params.long('id'), params.boolean('forceDelete'))
+            workerScriptService.deleteScript(params.long('id'))
             flash.message = 'Script deleted.'
         } catch (Exception ex) { log.warn('Delete script failed', ex); flash.error = ex.message }
         response.sendRedirect(request.contextPath + '/serverAdmin/workers')
@@ -409,7 +409,7 @@ class ServerAdminController {
             workerScriptService.upload(request.getFile('file'), params.name as String,
                 params.version as String, params.jobType as String,
                 springSecurityService.currentUser?.username as String)
-            flash.message = 'Script uploaded, disabled until explicitly enabled.'
+            flash.message = 'Script uploaded and enabled.'
         } catch(Exception ex) { flash.error = ex.message }
         response.sendRedirect('/serverAdmin/workers')
     }
